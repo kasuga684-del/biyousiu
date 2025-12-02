@@ -3,103 +3,190 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>簡易予約システムデモ</title>
+<title>美容室予約デモ V2</title>
 <style>
-  body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; }
-  h2 { border-bottom: 2px solid #ddd; padding-bottom: 10px; }
-  .section { margin-bottom: 40px; padding: 20px; border: 1px solid #ccc; border-radius: 8px; }
-  .admin-bg { background-color: #f0f8ff; } /* お店側の色 */
-  .user-bg { background-color: #fff0f5; }  /* お客様側の色 */
+  /* スマホ風のデザイン設定 */
+  body { font-family: "Helvetica Neue", Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 20px; display: flex; justify-content: center; }
+  .app-container { width: 100%; max-width: 400px; background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1); min-height: 600px; position: relative; }
   
-  .slot {
-    display: inline-block;
-    margin: 5px;
-    padding: 10px 20px;
-    border: 1px solid #999;
-    cursor: pointer;
-    background: white;
+  /* ヘッダー */
+  header { background: #333; color: white; padding: 15px; text-align: center; font-weight: bold; }
+  
+  /* 各画面（最初は日時選択以外隠す） */
+  .screen { display: none; padding: 20px; animation: fadeIn 0.3s; }
+  .screen.active { display: block; }
+  
+  /* 見出し */
+  h3 { margin-top: 0; border-left: 5px solid #333; padding-left: 10px; color: #333; }
+  
+  /* 日付セクション */
+  .date-group { margin-bottom: 20px; }
+  .date-label { font-weight: bold; background: #eee; padding: 5px 10px; border-radius: 4px; margin-bottom: 10px; }
+  
+  /* 時間枠ボタン */
+  .time-slot {
+    display: block; width: 100%; text-align: left;
+    padding: 12px; margin-bottom: 8px;
+    border: 1px solid #ddd; border-radius: 8px;
+    background: white; cursor: pointer; transition: 0.2s;
   }
-  .slot.disabled { background: #ccc; color: #666; cursor: not-allowed; } /* 予約不可 */
-  .slot.booked { background: #ff6b6b; color: white; cursor: not-allowed; } /* 予約済み */
+  .time-slot:hover { background: #f9f9f9; border-color: #333; }
+  .time-slot.booked { background: #eee; color: #aaa; pointer-events: none; }
+  .time-slot span { float: right; font-weight: bold; color: #333; }
+
+  /* メニュー選択 */
+  .menu-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 15px; border-bottom: 1px solid #eee; cursor: pointer;
+  }
+  .menu-item:hover { background: #fcfcfc; }
+  .menu-item input { transform: scale(1.5); }
   
-  button { padding: 10px 20px; cursor: pointer; background: #333; color: #fff; border: none; }
+  /* ボタン */
+  .btn { display: block; width: 100%; padding: 15px; background: #333; color: white; text-align: center; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 20px; }
+  .btn-back { background: #999; margin-top: 10px; }
+
+  /* アニメーション */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 </style>
 </head>
 <body>
 
-<div class="section admin-bg">
-  <h2>【お店側】管理画面</h2>
-  <p>予約できない時間（埋まっている時間）をクリックして「不可」にしてください。</p>
-  <div id="admin-slots"></div>
-</div>
+<div class="app-container">
+  <header>HAIR SALON DEMO</header>
 
-<div class="section user-bg">
-  <h2>【お客様】予約画面</h2>
-  <p>空いている時間をクリックして予約してください。</p>
-  <div id="user-slots"></div>
+  <div id="screen-date" class="screen active">
+    <h3>日時を選んでください</h3>
+    <div id="calendar-list">
+      </div>
+  </div>
+
+  <div id="screen-menu" class="screen">
+    <h3>メニューを選んでください</h3>
+    <p id="selected-time-display" style="color:#666; font-size:0.9em;"></p>
+    
+    <label class="menu-item">
+      <div>
+        <strong>カット</strong><br><span style="font-size:0.8em; color:#666;">¥5,000 / 60分</span>
+      </div>
+      <input type="radio" name="menu" value="カット">
+    </label>
+    
+    <label class="menu-item">
+      <div>
+        <strong>カット + カラー</strong><br><span style="font-size:0.8em; color:#666;">¥11,000 / 120分</span>
+      </div>
+      <input type="radio" name="menu" value="カット+カラー">
+    </label>
+
+    <label class="menu-item">
+      <div>
+        <strong>トリートメント</strong><br><span style="font-size:0.8em; color:#666;">¥4,000 / 30分</span>
+      </div>
+      <input type="radio" name="menu" value="トリートメント">
+    </label>
+
+    <button class="btn" onclick="confirmBooking()">予約内容を確認する</button>
+    <button class="btn btn-back" onclick="showScreen('screen-date')">戻る</button>
+  </div>
+
+  <div id="screen-success" class="screen" style="text-align: center; padding-top: 50px;">
+    <h2 style="color: #333;">予約完了！</h2>
+    <p>ご来店をお待ちしております。</p>
+    <p id="final-details" style="background:#eee; padding:20px; border-radius:8px; text-align:left;"></p>
+    <button class="btn" onclick="resetApp()">トップに戻る</button>
+  </div>
 </div>
 
 <script>
-  // データの定義（最初は全て予約可能とする）
-  // status: 0=空き, 1=お店がブロック, 2=予約済み
-  let timeSlots = [
-    { time: "10:00", status: 0 },
-    { time: "11:00", status: 0 },
-    { time: "12:00", status: 0 },
-    { time: "13:00", status: 0 },
-    { time: "14:00", status: 0 },
-    { time: "15:00", status: 0 },
+  // データ（日付ごとに時間を管理するイメージ）
+  const schedule = [
+    { date: "12月3日(火)", slots: ["10:00", "11:00", "14:00 (×)"] },
+    { date: "12月4日(水)", slots: ["10:00", "13:00", "15:00", "16:00"] }
   ];
 
-  // 画面を描画する関数
-  function render() {
-    const adminDiv = document.getElementById('admin-slots');
-    const userDiv = document.getElementById('user-slots');
-    adminDiv.innerHTML = '';
-    userDiv.innerHTML = '';
+  let currentSelection = { date: "", time: "", menu: "" };
 
-    timeSlots.forEach((slot, index) => {
-      // --- お店側のボタン作成 ---
-      const adminBtn = document.createElement('div');
-      adminBtn.className = slot.status === 1 ? 'slot disabled' : 'slot';
-      adminBtn.innerText = slot.time + (slot.status === 1 ? " (不可)" : "");
-      adminBtn.onclick = () => toggleAdminStatus(index);
-      adminDiv.appendChild(adminBtn);
+  // 初期化：日時リストを表示する
+  function renderSchedule() {
+    const container = document.getElementById('calendar-list');
+    container.innerHTML = "";
 
-      // --- お客様側のボタン作成 ---
-      const userBtn = document.createElement('div');
-      userBtn.className = 'slot';
+    schedule.forEach(day => {
+      // 日付のラベル
+      const dateHeader = document.createElement('div');
+      dateHeader.className = "date-group";
+      dateHeader.innerHTML = `<div class="date-label">${day.date}</div>`;
       
-      if (slot.status !== 0) {
-        userBtn.className += ' disabled';
-        userBtn.innerText = slot.time + " (×)";
-        // クリックできないようにする
-      } else {
-        userBtn.innerText = slot.time + " (〇)";
-        userBtn.onclick = () => bookSlot(index);
-      }
-      userDiv.appendChild(userBtn);
+      // 時間のボタン
+      day.slots.forEach(time => {
+        const isBooked = time.includes("×"); // 単純な判定
+        const cleanTime = time.replace(" (×)", "");
+        
+        const btn = document.createElement('button');
+        btn.className = `time-slot ${isBooked ? 'booked' : ''}`;
+        btn.innerHTML = `${cleanTime} <span>${isBooked ? 'FULL' : '空き'}</span>`;
+        
+        if (!isBooked) {
+          btn.onclick = () => selectTime(day.date, cleanTime);
+        }
+        dateHeader.appendChild(btn);
+      });
+      container.appendChild(dateHeader);
     });
   }
 
-  // お店側：空き/不可を切り替える処理
-  function toggleAdminStatus(index) {
-    if(timeSlots[index].status === 2) return; // 予約済みは変更しない簡易仕様
-    timeSlots[index].status = (timeSlots[index].status === 0) ? 1 : 0;
-    render(); // 画面更新
+  // 時間を選択した時の処理
+  function selectTime(date, time) {
+    currentSelection.date = date;
+    currentSelection.time = time;
+    
+    // 画面2の表示準備
+    document.getElementById('selected-time-display').innerText = `選択中: ${date} ${time}`;
+    showScreen('screen-menu');
   }
 
-  // お客様側：予約する処理
-  function bookSlot(index) {
-    if (confirm(timeSlots[index].time + " で予約しますか？")) {
-      timeSlots[index].status = 2; // 予約済みに変更
-      alert("予約しました！");
-      render(); // 画面更新
+  // 予約確認・完了処理
+  function confirmBooking() {
+    const menus = document.getElementsByName('menu');
+    let selectedMenu = "";
+    for(let menu of menus) {
+      if(menu.checked) selectedMenu = menu.value;
     }
+
+    if(!selectedMenu) {
+      alert("メニューを選択してください");
+      return;
+    }
+
+    currentSelection.menu = selectedMenu;
+
+    // 完了画面へ
+    document.getElementById('final-details').innerHTML = 
+      `<strong>日時:</strong> ${currentSelection.date} ${currentSelection.time}<br>` +
+      `<strong>メニュー:</strong> ${currentSelection.menu}`;
+    
+    showScreen('screen-success');
   }
 
-  // 初回描画
-  render();
+  // 画面切り替え用関数
+  function showScreen(screenId) {
+    // 全てのscreenクラスからactiveを外す
+    document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+    // 指定されたIDにactiveをつける
+    document.getElementById(screenId).classList.add('active');
+  }
+
+  // 最初に戻る
+  function resetApp() {
+    currentSelection = { date: "", time: "", menu: "" };
+    // ラジオボタンの選択解除
+    document.getElementsByName('menu').forEach(el => el.checked = false);
+    showScreen('screen-date');
+  }
+
+  // 実行
+  renderSchedule();
 </script>
 
 </body>
