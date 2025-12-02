@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>簡易予約システムデモ</title>
+<style>
+  body { font-family: sans-serif; padding: 20px; max-width: 600px; margin: 0 auto; }
+  h2 { border-bottom: 2px solid #ddd; padding-bottom: 10px; }
+  .section { margin-bottom: 40px; padding: 20px; border: 1px solid #ccc; border-radius: 8px; }
+  .admin-bg { background-color: #f0f8ff; } /* お店側の色 */
+  .user-bg { background-color: #fff0f5; }  /* お客様側の色 */
+  
+  .slot {
+    display: inline-block;
+    margin: 5px;
+    padding: 10px 20px;
+    border: 1px solid #999;
+    cursor: pointer;
+    background: white;
+  }
+  .slot.disabled { background: #ccc; color: #666; cursor: not-allowed; } /* 予約不可 */
+  .slot.booked { background: #ff6b6b; color: white; cursor: not-allowed; } /* 予約済み */
+  
+  button { padding: 10px 20px; cursor: pointer; background: #333; color: #fff; border: none; }
+</style>
+</head>
+<body>
+
+<div class="section admin-bg">
+  <h2>【お店側】管理画面</h2>
+  <p>予約できない時間（埋まっている時間）をクリックして「不可」にしてください。</p>
+  <div id="admin-slots"></div>
+</div>
+
+<div class="section user-bg">
+  <h2>【お客様】予約画面</h2>
+  <p>空いている時間をクリックして予約してください。</p>
+  <div id="user-slots"></div>
+</div>
+
+<script>
+  // データの定義（最初は全て予約可能とする）
+  // status: 0=空き, 1=お店がブロック, 2=予約済み
+  let timeSlots = [
+    { time: "10:00", status: 0 },
+    { time: "11:00", status: 0 },
+    { time: "12:00", status: 0 },
+    { time: "13:00", status: 0 },
+    { time: "14:00", status: 0 },
+    { time: "15:00", status: 0 },
+  ];
+
+  // 画面を描画する関数
+  function render() {
+    const adminDiv = document.getElementById('admin-slots');
+    const userDiv = document.getElementById('user-slots');
+    adminDiv.innerHTML = '';
+    userDiv.innerHTML = '';
+
+    timeSlots.forEach((slot, index) => {
+      // --- お店側のボタン作成 ---
+      const adminBtn = document.createElement('div');
+      adminBtn.className = slot.status === 1 ? 'slot disabled' : 'slot';
+      adminBtn.innerText = slot.time + (slot.status === 1 ? " (不可)" : "");
+      adminBtn.onclick = () => toggleAdminStatus(index);
+      adminDiv.appendChild(adminBtn);
+
+      // --- お客様側のボタン作成 ---
+      const userBtn = document.createElement('div');
+      userBtn.className = 'slot';
+      
+      if (slot.status !== 0) {
+        userBtn.className += ' disabled';
+        userBtn.innerText = slot.time + " (×)";
+        // クリックできないようにする
+      } else {
+        userBtn.innerText = slot.time + " (〇)";
+        userBtn.onclick = () => bookSlot(index);
+      }
+      userDiv.appendChild(userBtn);
+    });
+  }
+
+  // お店側：空き/不可を切り替える処理
+  function toggleAdminStatus(index) {
+    if(timeSlots[index].status === 2) return; // 予約済みは変更しない簡易仕様
+    timeSlots[index].status = (timeSlots[index].status === 0) ? 1 : 0;
+    render(); // 画面更新
+  }
+
+  // お客様側：予約する処理
+  function bookSlot(index) {
+    if (confirm(timeSlots[index].time + " で予約しますか？")) {
+      timeSlots[index].status = 2; // 予約済みに変更
+      alert("予約しました！");
+      render(); // 画面更新
+    }
+  }
+
+  // 初回描画
+  render();
+</script>
+
+</body>
+</html>
